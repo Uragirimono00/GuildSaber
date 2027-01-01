@@ -1,0 +1,64 @@
+name: Deploy insights site to GitHub Pages
+
+# Static build of the website (recommend / players / versus only, no API) for forks.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - insights
+    paths:
+      - src/GuildSaber.Website/**
+      - .github/workflows/pages.yml
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository != 'GuildSaber/GuildSaber'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/GuildSaber.Website
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        run: npm install --global pnpm@latest
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build:static
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: src/GuildSaber.Website/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
