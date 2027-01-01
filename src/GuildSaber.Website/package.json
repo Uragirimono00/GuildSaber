@@ -7,6 +7,8 @@
     "dev": "openapi-ts && vite",
     "dev:ext": "openapi-ts && cross-env VITE_API_URL=https://api-dev.guildsaber.com vite",
     "build": "openapi-ts && vite build",
+    "dev:static": "openapi-ts && cross-env VITE_STATIC_SITE=1 vite",
+    "build:static": "openapi-ts && cross-env VITE_STATIC_SITE=1 vite build && node -e \"require('fs').copyFileSync('dist/index.html','dist/404.html')\"",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "prettier --check . --log-level warn",

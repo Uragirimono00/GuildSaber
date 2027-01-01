@@ -22,6 +22,10 @@ export const getApiUrl = (): string => {
 }
 
 export const getCdnUrl = (path: string): string => {
+  if (import.meta.env.VITE_CDN_URL) {
+    return `${import.meta.env.VITE_CDN_URL}/${path}`
+  }
+
   const { protocol, hostname } = window.location
 
   // Developpement

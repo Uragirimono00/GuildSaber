@@ -2,16 +2,20 @@ import Image from "@/components/Image"
 import { Separator } from "@/components/ui/separator"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useSession } from "@/features/auth/hooks/useSession"
+import { IS_STATIC_SITE, SNAPSHOT_GUILD_IDS } from "@/features/insights/lib/snapshot"
 import GuildsSelector from "@/features/guilds/components/GuildSelector"
 import GuildsSelectorMobile from "@/features/guilds/components/GuildSelector/GuildsSelectorMobile"
 import { useGuildsStore } from "@/features/guilds/stores/guildsStore"
 import { cn } from "@/lib/utils"
 import { getCdnUrl } from "@/utils/url"
-import { Compass, GripVertical, LogIn, LucideIcon, Package } from "lucide-react"
+import { Compass, GripVertical, LogIn, LucideIcon, Package, Sparkles } from "lucide-react"
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Link } from "react-router"
 import { useMediaQuery } from "usehooks-ts"
+
+const LOGO = `${import.meta.env.BASE_URL}gsLogo.svg`
+const SOURCE_URL = import.meta.env.VITE_SOURCE_URL ?? "https://github.com/GuildSaber/GuildSaber"
 
 interface SidebarPortalMeta {
   title?: ReactNode
@@ -137,12 +141,15 @@ const SideBar = () => {
         <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
           <Link to="/" className="mb-3">
             <div className="flex items-center gap-3">
-              <img src="/gsLogo.svg" alt="GuildSaber" className="h-8 w-8" />
+              <img src={LOGO} alt="GuildSaber" className="h-8 w-8" />
               <h1 className="text-foreground hidden text-xl font-bold md:block">GuildSaber</h1>
             </div>
           </Link>
 
-          {session && hasGuilds ? (
+          {IS_STATIC_SITE && (
+            <SidebarLink to={`/guilds/${SNAPSHOT_GUILD_IDS[0]}/recommend`} title="Challenge Saber" icon={Sparkles} />
+          )}
+          {!IS_STATIC_SITE && session && hasGuilds ? (
             <GuildsSelector />
           ) : (
             <SidebarLink to="/guilds" title="Discover Guilds" disabled icon={Compass} />
@@ -155,10 +162,10 @@ const SideBar = () => {
             newTab
           />
 
-          <SidebarUserLink className="mt-auto" />
+          {IS_STATIC_SITE ? <div className="mt-auto" /> : <SidebarUserLink className="mt-auto" />}
 
           <div className="text-muted-foreground mt-1 flex gap-2 text-center text-xs">
-            <Link to="https://github.com/GuildSaber/GuildSaber" className="hover:underline">
+            <Link to={SOURCE_URL} className="hover:underline">
               Source Code
             </Link>
             <Link to="/privacy-policy" className="hover:underline">
@@ -191,7 +198,7 @@ const SideBar = () => {
         className="bg-background fixed right-4 bottom-6 z-40 size-11 cursor-pointer rounded-lg border p-1 md:bottom-3 lg:hidden"
       >
         <Image
-          src={selectedGuild ? getCdnUrl(`guilds/${selectedGuild}/logo.jpg`) : "/gsLogo.svg"}
+          src={selectedGuild ? getCdnUrl(`guilds/${selectedGuild}/logo.jpg`) : LOGO}
           className={cn("size-full rounded-md", !selectedGuild && "mx-auto size-8")}
         />
       </button>
@@ -231,7 +238,16 @@ const SideBar = () => {
         >
           <div className="min-h-0 overflow-hidden">
             <div className="flex max-h-[calc(100dvh-2.5rem)] flex-col gap-1 overflow-y-auto p-3">
-              <SidebarUserLink className="w-full" onClick={closeMenu} />
+              {IS_STATIC_SITE ? (
+                <SidebarLink
+                  to={`/guilds/${SNAPSHOT_GUILD_IDS[0]}/recommend`}
+                  title="Challenge Saber"
+                  icon={Sparkles}
+                  onClick={closeMenu}
+                />
+              ) : (
+                <SidebarUserLink className="w-full" onClick={closeMenu} />
+              )}
 
               <SidebarLink to="/guilds" title="Discover Guilds" disabled icon={Compass} onClick={closeMenu} />
 
@@ -246,7 +262,7 @@ const SideBar = () => {
               </div>
 
               <div className="text-muted-foreground mt-1 flex gap-2 text-center text-xs">
-                <Link to="https://github.com/GuildSaber/GuildSaber" className="hover:underline" onClick={closeMenu}>
+                <Link to={SOURCE_URL} className="hover:underline" onClick={closeMenu}>
                   Source Code
                 </Link>
                 <Link to="/privacy-policy" className="hover:underline" onClick={closeMenu}>

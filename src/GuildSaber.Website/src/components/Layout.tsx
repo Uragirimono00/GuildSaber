@@ -6,7 +6,7 @@ const Layout = () => (
     <div className="text-foreground flex min-h-svh w-full">
       <SideBar />
 
-      <div className="flex w-full flex-1 flex-col p-3">
+      <div className="flex w-full min-w-0 flex-1 flex-col p-3">
         <Outlet />
       </div>
       <ScrollRestoration />

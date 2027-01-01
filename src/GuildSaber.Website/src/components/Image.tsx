@@ -8,10 +8,10 @@ interface Props extends ComponentProps<"img"> {
 const Image = ({ src, banner, className, onLoad, ...props }: Props) => {
   const fallback = (() => {
     if (banner) {
-      return "/images/fallback-banner.svg"
+      return `${import.meta.env.BASE_URL}images/fallback-banner.svg`
     }
 
-    return "/images/fallback.svg"
+    return `${import.meta.env.BASE_URL}images/fallback.svg`
   })()
 
   const [erroredSrc, setErroredSrc] = useState<typeof src>()
