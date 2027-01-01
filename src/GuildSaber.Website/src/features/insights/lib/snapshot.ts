@@ -90,6 +90,8 @@ export interface SnapshotScore {
   score: number
   modifiers: string
   misses: number
+  // BeatLeader score id, for the replay. Null when there is none (e.g. a ScoreSaber score).
+  replayId: number | null
 }
 
 export const PASS_TYPES: ReadonlySet<ScoreType> = new Set<ScoreType>(["Valid", "Accepted", "Pending"])
@@ -146,12 +148,12 @@ export const useEngine = (guildId: number) =>
 export const usePlayerScores = (guildId: number, playerId: number | undefined) =>
   useQuery({
     ...snapshotQuery(guildId, `players/${playerId}.json`, async () => {
-      const rows = await load<Array<[number, ScoreType, string, number, number, string, number]>>(
+      const rows = await load<Array<[number, ScoreType, string, number, number, string, number, number?]>>(
         guildId,
         `players/${playerId}.json`,
       )
 
-      return rows.map<SnapshotScore>(([mapId, type, setAt, points, score, modifiers, misses]) => ({
+      return rows.map<SnapshotScore>(([mapId, type, setAt, points, score, modifiers, misses, replayId]) => ({
         mapId,
         type,
         setAt,
@@ -159,6 +161,7 @@ export const usePlayerScores = (guildId: number, playerId: number | undefined) =
         score,
         modifiers,
         misses,
+        replayId: replayId || null,
       }))
     }),
     enabled: hasSnapshot(guildId) && playerId !== undefined,

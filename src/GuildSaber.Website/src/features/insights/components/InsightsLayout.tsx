@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import InsightsTabs from "@/features/insights/components/InsightsTabs"
 import MeSelector from "@/features/insights/components/MeSelector"
+import ViewerDialog from "@/features/insights/components/ViewerDialog"
 import { useGuildId } from "@/features/insights/lib/hooks"
 import { useLangStore, useTr } from "@/features/insights/lib/i18n"
 import { hasSnapshot, IS_STATIC_SITE, UPSTREAM_SITE, useSnapshotIndex } from "@/features/insights/lib/snapshot"
@@ -76,6 +77,7 @@ const InsightsLayout = () => {
       <InsightsTabs guildId={guildId} />
 
       <Outlet />
+      <ViewerDialog />
 
       {IS_STATIC_SITE && (
         <footer className="text-muted-foreground border-t pt-3 text-xs">

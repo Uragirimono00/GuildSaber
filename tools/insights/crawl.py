@@ -87,7 +87,7 @@ def slim_map(m):
 
 
 def slim_score(x):
-    """[playerId, rankedMapId, type, setAt, rawPoints, effectiveScore, modifiers, misses, isSelected]"""
+    """[playerId, rankedMapId, type, setAt, rawPoints, effectiveScore, modifiers, misses, isSelected, beatLeaderScoreId]"""
     r = x.get("rankedScore", x)
     s = r["score"]
     return [
@@ -100,7 +100,23 @@ def slim_score(x):
         s.get("modifiers"),
         (s.get("missedNotes") or 0) + (s.get("badCuts") or 0),
         bool(r.get("isSelected")),
+        s.get("beatLeaderScoreId"),                     # 리플레이 주소용. ScoreSaber 점수는 None
     ]
+
+
+ROW_VERSION = 2                                         # 2: beatLeaderScoreId 추가
+
+
+def keep_first_dates(rows, old_rows):
+    """점수를 갱신했어도 "처음 깬 날짜"는 유지한다."""
+    old = {r[1]: r for r in old_rows}
+    out = []
+    for r in rows:
+        o = old.get(r[1])
+        if o and o[2] in PASS_TYPES and r[2] in PASS_TYPES and o[3] < r[3]:
+            r = r[:3] + [o[3]] + r[4:]
+        out.append(r)
+    return sorted(out, key=lambda r: r[3])
 
 
 def fetch_full(pid, ctx):
@@ -198,14 +214,21 @@ def main():
         pid, pass_count = item
         f = pdir / f"{pid}.json"
         prev = state["players"].get(str(pid))
-        if prev and f.exists() and prev.get("passCount") == pass_count:
+        current = prev and f.exists() and prev.get("v") == ROW_VERSION
+        if current and prev.get("passCount") == pass_count:
             return "skip", 0, 0
-        if prev and f.exists():
+        if prev and f.exists() and not current:         # 예전 형식 -> 전부 다시 받되 날짜는 유지
+            old_rows = json.loads(f.read_text(encoding="utf-8"))
+            rows, total, requests = fetch_full(pid, a.context)
+            rows = keep_first_dates(rows, old_rows)
+            kind, added = "full", len(rows) - len(old_rows)
+        elif current:
             old_rows = json.loads(f.read_text(encoding="utf-8"))
             rows, total, requests = fetch_newer(pid, a.context, old_rows)
             kind = "newer"
             if len(rows) != total:                      # 날짜만으로는 못 맞춘 경우 -> 전체 재수집
                 rows, total, more = fetch_full(pid, a.context)
+                rows = keep_first_dates(rows, old_rows)
                 requests += more
                 kind = "full"
             added = len(rows) - len(old_rows)
@@ -213,7 +236,7 @@ def main():
             rows, total, requests = fetch_full(pid, a.context)
             kind, added = "new", len(rows)
         f.write_text(json.dumps(rows), encoding="utf-8")
-        state["players"][str(pid)] = {"passCount": pass_count, "total": total}
+        state["players"][str(pid)] = {"passCount": pass_count, "total": total, "v": ROW_VERSION}
         return kind, requests, added
 
     def save_state(finished):

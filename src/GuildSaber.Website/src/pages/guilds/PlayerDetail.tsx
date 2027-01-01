@@ -12,6 +12,7 @@ import {
   LevelPill,
   MapRow,
   PlayerAvatar,
+  ReplayBox,
   PlayerName,
   Stat,
 } from "@/features/insights/components/common"
@@ -294,7 +295,7 @@ const PlayerDetail = () => {
               min={0}
               value={query.min ?? ""}
               placeholder={tr("Min lvl", "최소 레벨")}
-              className="h-8 w-18"
+              className="h-8 w-24"
               onChange={(e) => setFilter({ min: parseLevel(e.target.value) })}
             />
             <span className="text-muted-foreground">–</span>
@@ -303,7 +304,7 @@ const PlayerDetail = () => {
               min={0}
               value={query.max ?? ""}
               placeholder={tr("Max lvl", "최대 레벨")}
-              className="h-8 w-18"
+              className="h-8 w-24"
               onChange={(e) => setFilter({ max: parseLevel(e.target.value) })}
             />
             <Select value={query.sort} onValueChange={(sort) => setFilter({ sort: sort as (typeof SORTS)[number] })}>
@@ -379,7 +380,8 @@ const PlayerDetail = () => {
 }
 
 const ScoreBox = ({ score, accuracy }: { score: SnapshotScore; accuracy: number }) => (
-  <div
+  <ReplayBox
+    replayId={score.replayId}
     className={cn(
       "flex w-24 shrink-0 flex-col items-center rounded-lg border px-1 py-1 text-xs",
       STATUS_COLORS[score.type],
@@ -393,7 +395,7 @@ const ScoreBox = ({ score, accuracy }: { score: SnapshotScore; accuracy: number 
         {score.modifiers}
       </span>
     )}
-  </div>
+  </ReplayBox>
 )
 
 export default PlayerDetail

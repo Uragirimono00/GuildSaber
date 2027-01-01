@@ -167,11 +167,11 @@ def main():
     data["recs"] = recs
     sizes["model.json"] = write(out / "model.json", data)
 
-    # ---- players/<id>.json : [mapId, 상태, 시각, 포인트, 점수, 모디파이어, 미스]
+    # ---- players/<id>.json : [mapId, 상태, 시각, 포인트, 점수, 모디파이어, 미스, BeatLeader 점수 id(없으면 0)]
     shutil.rmtree(out / "players", ignore_errors=True)
     total = 0
     for pid, rs in by_player.items():
-        slim = [[r[1], r[2], r[3], r[4], r[5], r[6], r[7]] for r in rs if r[1] in maps]
+        slim = [[r[1], r[2], r[3], r[4], r[5], r[6], r[7], (r[9] if len(r) > 9 else 0) or 0] for r in rs if r[1] in maps]
         slim.sort(key=lambda r: r[2], reverse=True)
         total += write(out / "players" / f"{pid}.json", slim)
     sizes[f"players/*.json ({len(by_player)} files)"] = total

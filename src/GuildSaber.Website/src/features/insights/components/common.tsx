@@ -12,11 +12,12 @@ import {
   type SnapshotMap,
   type SnapshotPlayer,
 } from "@/features/insights/lib/snapshot"
+import { previewUrl, replayUrl, useViewerStore } from "@/features/insights/stores/viewerStore"
 import { cn } from "@/lib/utils"
 import { getMapCover } from "@/utils/beatsaver"
 import { decimalToHex, getTextColor } from "@/utils/color"
 import { MAP_DIFFICULTY } from "@/utils/constants"
-import { DownloadCloud, Star } from "lucide-react"
+import { DownloadCloud, Play, Star, Video } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
@@ -111,6 +112,7 @@ interface MapRowProps {
 export const MapRow = ({ map, categories, left, right, dimmed, className }: MapRowProps) => {
   const tr = useTr()
   const [, copy] = useCopyToClipboard()
+  const openViewer = useViewerStore((state) => state.openViewer)
   const difficulty = MAP_DIFFICULTY[map.difficulty as keyof typeof MAP_DIFFICULTY] ?? MAP_DIFFICULTY.ExpertPlus
 
   const handleCopyBsr = () => {
@@ -162,6 +164,15 @@ export const MapRow = ({ map, categories, left, right, dimmed, className }: MapR
       <div className="hidden shrink-0 grid-cols-1 gap-1 sm:grid">
         <div className="flex gap-1">
           <Button
+            title={tr("Preview", "미리보기")}
+            size="xs"
+            variant="outline"
+            className="hover:border-green-500!"
+            onClick={() => openViewer(previewUrl(map))}
+          >
+            <Play className="size-4" />
+          </Button>
+          <Button
             title="BeatSaver"
             size="xs"
             variant="outline"
@@ -193,6 +204,36 @@ export const MapRow = ({ map, categories, left, right, dimmed, className }: MapR
         </div>
       </div>
     </div>
+  )
+}
+
+/** Wraps a score box: with a replay it becomes a button that plays it. */
+export const ReplayBox = ({
+  replayId,
+  className,
+  children,
+}: {
+  replayId: number | null | undefined
+  className?: string
+  children: ReactNode
+}) => {
+  const tr = useTr()
+  const openViewer = useViewerStore((state) => state.openViewer)
+
+  if (!replayId) {
+    return <div className={className}>{children}</div>
+  }
+
+  return (
+    <button
+      type="button"
+      title={tr("Watch replay", "리플레이 보기")}
+      className={cn("group/replay relative cursor-pointer hover:brightness-125", className)}
+      onClick={() => openViewer(replayUrl(replayId))}
+    >
+      {children}
+      <Video className="absolute top-1 right-1 size-3 opacity-60 group-hover/replay:opacity-100" />
+    </button>
   )
 }
 

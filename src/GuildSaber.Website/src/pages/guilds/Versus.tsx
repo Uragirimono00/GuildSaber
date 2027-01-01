@@ -9,6 +9,7 @@ import {
   LevelPill,
   MapRow,
   PlayerAvatar,
+  ReplayBox,
   PlayerName,
   Stat,
 } from "@/features/insights/components/common"
@@ -359,11 +360,13 @@ const Comparison = ({ me, other, list, cat, reach, page, onChange, onBack }: Com
                   name={me.name}
                   value={accuracyOf(map, scoreOf.mine.get(map.id))}
                   versus={accuracyOf(map, scoreOf.theirs.get(map.id))}
+                  replayId={scoreOf.mine.get(map.id)?.replayId}
                 />
                 <Accuracy
                   name={other.name}
                   value={accuracyOf(map, scoreOf.theirs.get(map.id))}
                   versus={accuracyOf(map, scoreOf.mine.get(map.id))}
+                  replayId={scoreOf.theirs.get(map.id)?.replayId}
                 />
               </div>
             }
@@ -432,8 +435,19 @@ const LevelBar = ({
   </div>
 )
 
-const Accuracy = ({ name, value, versus }: { name: string; value: number; versus: number }) => (
-  <div
+const Accuracy = ({
+  name,
+  value,
+  versus,
+  replayId,
+}: {
+  name: string
+  value: number
+  versus: number
+  replayId: number | null | undefined
+}) => (
+  <ReplayBox
+    replayId={replayId}
     className={cn(
       "w-18 rounded-lg border px-1 py-1",
       value > 0 && value >= versus ? "border-green-400 bg-green-400/15 text-green-400" : "text-muted-foreground",
@@ -441,7 +455,7 @@ const Accuracy = ({ name, value, versus }: { name: string; value: number; versus
   >
     <p className="truncate opacity-80">{name}</p>
     <p className="text-sm font-semibold">{value > 0 ? `${value.toFixed(2)}%` : "–"}</p>
-  </div>
+  </ReplayBox>
 )
 
 export default Versus
