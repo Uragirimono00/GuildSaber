@@ -4,6 +4,8 @@ import { Separator } from "@/components/ui/separator"
 import GuildHeader from "@/features/guilds/components/GuildHeader"
 import GuildMaps from "@/features/guilds/components/GuildMaps"
 import { GuildContextProvider } from "@/features/guilds/contexts/guildContext"
+import InsightsTabs from "@/features/insights/components/InsightsTabs"
+import { hasSnapshot } from "@/features/insights/lib/snapshot"
 import { useQuery } from "@tanstack/react-query"
 import { SearchX } from "lucide-react"
 import { useParams } from "react-router"
@@ -30,7 +32,11 @@ const HomeGuild = () => {
     <main className="space-y-3">
       <GuildContextProvider guild={guild}>
         <GuildHeader />
-        <Separator className="my-6 h-0.5!" />
+        {hasSnapshot(guildId) ? (
+          <InsightsTabs guildId={Number(guildId)} className="my-6" />
+        ) : (
+          <Separator className="my-6 h-0.5!" />
+        )}
         <GuildMaps />
       </GuildContextProvider>
     </main>
