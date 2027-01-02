@@ -1,3 +1,4 @@
+import Flag from "@/components/Flag"
 import Pagination from "@/components/Pagination"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,7 +13,7 @@ import {
   PlayerName,
 } from "@/features/insights/components/common"
 import { useGuildId, useLevelLookup, useMe } from "@/features/insights/lib/hooks"
-import { useTr } from "@/features/insights/lib/i18n"
+import { useLangStore, useTr } from "@/features/insights/lib/i18n"
 import { levelOfPlayer, useSnapshotIndex, useSnapshotPlayers } from "@/features/insights/lib/snapshot"
 import { cn } from "@/lib/utils"
 import { Search, Swords, Target } from "lucide-react"
@@ -22,9 +23,13 @@ import { Link } from "react-router"
 
 const PAGE_SIZE = 25
 const SORTS = ["level", "passes", "points", "name"] as const
+const ALL_COUNTRIES = "all"
+// Some profiles carry "not set" instead of a country code.
+const isCountryCode = (code: string) => /^[A-Za-z]{2}$/.test(code)
 
 const Players = () => {
   const tr = useTr()
+  const lang = useLangStore((s) => s.lang)
   const guildId = useGuildId()
   const { data: index } = useSnapshotIndex(guildId)
   const { data: players } = useSnapshotPlayers(guildId)
@@ -33,6 +38,7 @@ const Players = () => {
   const [query, setQuery] = useQueryStates({
     search: parseAsString.withDefault(""),
     cat: parseAsInteger.withDefault(0),
+    country: parseAsString.withDefault(""),
     min: parseAsInteger,
     max: parseAsInteger,
     sort: parseAsStringLiteral(SORTS).withDefault("level"),
@@ -40,6 +46,26 @@ const Players = () => {
   })
 
   const catIndex = players?.cats.indexOf(query.cat) ?? 0
+  const country = query.country.toUpperCase()
+
+  // Countries that have players, biggest first.
+  const countries = useMemo(() => {
+    const counts = new Map<string, number>()
+
+    for (const player of players?.players ?? []) {
+      if (isCountryCode(player.country)) {
+        const code = player.country.toUpperCase()
+
+        counts.set(code, (counts.get(code) ?? 0) + 1)
+      }
+    }
+
+    const names = new Intl.DisplayNames([lang], { type: "region" })
+
+    return [...counts]
+      .map(([code, count]) => ({ code, count, name: names.of(code) ?? code }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, lang))
+  }, [players, lang])
 
   const filtered = useMemo(() => {
     if (!players) {
@@ -52,6 +78,7 @@ const Players = () => {
 
       return (
         (!search || player.name.toLowerCase().includes(search) || String(player.id) === search) &&
+        (!country || player.country.toUpperCase() === country) &&
         (query.min === null || level >= query.min) &&
         (query.max === null || level <= query.max)
       )
@@ -76,7 +103,7 @@ const Players = () => {
     })
 
     return list
-  }, [players, query.search, query.min, query.max, query.sort, catIndex])
+  }, [players, query.search, country, query.min, query.max, query.sort, catIndex])
 
   if (!index || !players) {
     return (
@@ -108,6 +135,25 @@ const Players = () => {
             onChange={(e) => setFilter({ search: e.target.value })}
           />
         </div>
+
+        <Select
+          value={country || ALL_COUNTRIES}
+          onValueChange={(code) => setFilter({ country: code === ALL_COUNTRIES ? "" : code })}
+        >
+          <SelectTrigger size="sm" className="w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_COUNTRIES}>{tr("All countries", "모든 국가")}</SelectItem>
+            {countries.map(({ code, count, name }) => (
+              <SelectItem key={code} value={code}>
+                <Flag code={code} className="size-4 shrink-0" />
+                <span className="truncate">{name}</span>
+                <span className="text-muted-foreground font-mono text-xs">{count}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         <div>
           <CategoryTabs
